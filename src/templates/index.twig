@@ -1,0 +1,7 @@
+{% extends '_layouts/elementindex.twig' %}
+{% set title = 'Polls' %}
+{% set elementType = 'urgesta\\polls\\elements\\Poll' %}
+{% set selectable = false %}
+{% block actionButton %}
+  <a class="btn submit add icon" href="{{ url('urgesta-polls/new') }}">New poll</a>
+{% endblock %}

@@ -1,0 +1,33 @@
+{
+  "name": "urgesta/craft-polls",
+  "description": "Polls for Craft CMS 5: one question, 2 to 10 answers, repeat votes stopped without storing an IP address or user agent.",
+  "type": "craft-plugin",
+  "keywords": ["craft", "craftcms", "plugin", "polls", "voting", "survey"],
+  "license": "proprietary",
+  "authors": [{ "name": "Urgesta AS" }],
+  "require": {
+    "php": ">=8.2",
+    "craftcms/cms": "^5.0.0"
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^10.5 || ^11.0"
+  },
+  "autoload": {
+    "psr-4": { "urgesta\\polls\\": "src/" }
+  },
+  "autoload-dev": {
+    "psr-4": { "urgesta\\polls\\tests\\": "tests/" }
+  },
+  "extra": {
+    "handle": "urgesta-polls",
+    "name": "Polls",
+    "developer": "Urgesta AS",
+    "documentationUrl": "https://github.com/norwaychris1/craft-polls/blob/main/README.md",
+    "class": "urgesta\\polls\\Plugin",
+    "changelogUrl": "https://raw.githubusercontent.com/norwaychris1/craft-polls/main/CHANGELOG.md"
+  },
+  "support": {
+    "issues": "https://github.com/norwaychris1/craft-polls/issues",
+    "docs": "https://github.com/norwaychris1/craft-polls/blob/main/README.md"
+  }
+}

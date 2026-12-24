@@ -1,0 +1,124 @@
+{# The ready-made poll. Plain HTML, so a site can style it. A script is added only when render() is called with {ajax: true}. #}
+{% set uid = 'urgesta-poll-' ~ poll.id %}
+<div class="urgesta-poll" id="{{ uid }}" data-poll="{{ poll.id }}">
+  <p class="urgesta-poll__question" id="{{ uid }}-q">{{ poll.title }}</p>
+
+  <div class="urgesta-poll__status" id="{{ uid }}-status" role="status" aria-live="polite">
+    {%- if error %}<p class="urgesta-poll__error">{{ error }}</p>{% endif -%}
+  </div>
+
+  {% if state.open and not state.hasVoted %}
+    <form method="post" accept-charset="UTF-8" class="urgesta-poll__form" aria-labelledby="{{ uid }}-q">
+      {{ csrfInput() }}
+      {{ actionInput('urgesta-polls/vote/cast') }}
+      {{ redirectInput(craft.app.request.url) }}
+      <input type="hidden" name="pollId" value="{{ poll.id }}">
+      <fieldset>
+        <legend>{{ poll.selectionMode == 'multiple' ? 'Choose one or more' : 'Choose one' }}</legend>
+        {% for answer in state.answers %}
+          <div class="urgesta-poll__option">
+            <input id="{{ uid }}-a{{ answer.id }}" type="{{ poll.selectionMode == 'multiple' ? 'checkbox' : 'radio' }}" name="answers[]" value="{{ answer.id }}">
+            <label for="{{ uid }}-a{{ answer.id }}">{{ answer.label }}</label>
+          </div>
+        {% endfor %}
+      </fieldset>
+      <button type="submit">Vote</button>
+    </form>
+  {% elseif state.hasVoted %}
+    <p class="urgesta-poll__note">You have voted. Thank you.</p>
+  {% elseif state.closed %}
+    <p class="urgesta-poll__note">This poll is closed.</p>
+  {% else %}
+    <p class="urgesta-poll__note">This poll has not opened yet.</p>
+  {% endif %}
+
+  {% if state.canSeeResults %}
+    <div class="urgesta-poll__results-wrap">
+      <p class="urgesta-poll__results-title" id="{{ uid }}-rt">Results</p>
+      <ul class="urgesta-poll__results" aria-labelledby="{{ uid }}-rt">
+        {% for answer in state.answers %}
+          <li>
+            <span class="urgesta-poll__label" id="{{ uid }}-r{{ answer.id }}">{{ answer.label }}</span>:
+            <span class="urgesta-poll__numbers">{{ answer.votes }} {{ answer.votes == 1 ? 'vote' : 'votes' }}, {{ answer.percent|number_format(0) }}%</span>
+            <progress max="100" value="{{ answer.percent|round }}" aria-labelledby="{{ uid }}-r{{ answer.id }}">{{ answer.percent|number_format(0) }}%</progress>
+          </li>
+        {% endfor %}
+      </ul>
+      <p class="urgesta-poll__total">{{ state.voters }} {{ state.voters == 1 ? 'person' : 'people' }} voted.</p>
+    </div>
+  {% endif %}
+
+  {% if ajax and state.open and not state.hasVoted %}
+    <script>
+    (function () {
+      var root = document.getElementById({{ uid|json_encode|raw }});
+      var form = root && root.querySelector('form');
+      if (!form || !window.fetch || !window.FormData) { return; }
+      var status = root.querySelector('.urgesta-poll__status');
+      function say(text, cls) {
+        status.textContent = '';
+        var p = document.createElement('p');
+        p.className = cls;
+        p.textContent = text;
+        status.appendChild(p);
+      }
+      function bars(data) {
+        var wrap = document.createElement('div');
+        wrap.className = 'urgesta-poll__results-wrap';
+        var h = document.createElement('p');
+        h.className = 'urgesta-poll__results-title';
+        h.textContent = 'Results';
+        wrap.appendChild(h);
+        var ul = document.createElement('ul');
+        ul.className = 'urgesta-poll__results';
+        data.answers.forEach(function (a) {
+          var li = document.createElement('li');
+          li.textContent = a.label + ': ' + a.votes + (a.votes === 1 ? ' vote, ' : ' votes, ') + Math.round(a.percent) + '%';
+          var pr = document.createElement('progress');
+          pr.max = 100;
+          pr.value = Math.round(a.percent);
+          pr.setAttribute('aria-label', a.label);
+          li.appendChild(document.createTextNode(' '));
+          li.appendChild(pr);
+          ul.appendChild(li);
+        });
+        wrap.appendChild(ul);
+        var t = document.createElement('p');
+        t.className = 'urgesta-poll__total';
+        t.textContent = data.voters + (data.voters === 1 ? ' person' : ' people') + ' voted.';
+        wrap.appendChild(t);
+        return wrap;
+      }
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var btn = form.querySelector('button[type=submit]');
+        btn.disabled = true;
+        fetch(form.getAttribute('action') || window.location.href, {
+          method: 'POST',
+          body: new FormData(form),
+          headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+          credentials: 'same-origin'
+        }).then(function (r) {
+          return r.json().then(function (j) { return { ok: r.ok, body: j }; });
+        }).then(function (r) {
+          if (!r.ok || r.body.success === false) {
+            btn.disabled = false;
+            say(r.body.message || 'Your vote was not counted.', 'urgesta-poll__error');
+            return;
+          }
+          form.parentNode.removeChild(form);
+          say(r.body.message || 'Thank you for voting.', 'urgesta-poll__note');
+          if (r.body.results) {
+            var old = root.querySelector('.urgesta-poll__results-wrap');
+            if (old) { root.removeChild(old); }
+            root.appendChild(bars(r.body.results));
+          }
+        }).catch(function () {
+          btn.disabled = false;
+          say('Something went wrong. Please try again.', 'urgesta-poll__error');
+        });
+      });
+    })();
+    </script>
+  {% endif %}
+</div>

@@ -1,0 +1,97 @@
+{% extends '_layouts/cp.twig' %}
+{% import '_includes/forms.twig' as forms %}
+{% set title = poll.id ? poll.title : 'New poll' %}
+{% set fullPageForm = true %}
+{% set crumbs = [{ label: 'Polls', url: url('urgesta-polls') }] %}
+
+{% block content %}
+  {{ actionInput('urgesta-polls/polls/save') }}
+  {{ redirectInput('urgesta-polls') }}
+  {{ csrfInput() }}
+  {% if poll.id %}<input type="hidden" name="pollId" value="{{ poll.id }}">{% endif %}
+
+  {{ forms.textField({
+    label: 'Question',
+    id: 'title',
+    name: 'title',
+    value: poll.title,
+    required: true,
+    errors: poll.getErrors('title'),
+  }) }}
+
+  {{ forms.textareaField({
+    label: 'Answers',
+    instructions: 'One answer per line, 2 to 10. Renaming an answer by changing its line makes a new answer; the old one and its votes are removed.',
+    id: 'answerText',
+    name: 'answerText',
+    value: answerText,
+    rows: 10,
+    required: true,
+    errors: poll.getErrors('answerText'),
+  }) }}
+
+  {{ forms.selectField({
+    label: 'Choice',
+    id: 'selectionMode',
+    name: 'selectionMode',
+    value: poll.selectionMode,
+    options: [
+      { value: 'single', label: 'One answer' },
+      { value: 'multiple', label: 'Several answers' },
+    ],
+  }) }}
+
+  {{ forms.selectField({
+    label: 'Show results',
+    id: 'resultsSetting',
+    name: 'resultsSetting',
+    value: poll.resultsSetting,
+    options: [
+      { value: 'always', label: 'Always' },
+      { value: 'afterVoting', label: 'After the visitor has voted (or the poll has closed)' },
+      { value: 'afterClosing', label: 'After the poll has closed' },
+      { value: 'never', label: 'Never on the site (control panel only)' },
+    ],
+  }) }}
+
+  {{ forms.dateTimeField({
+    label: 'Opens',
+    instructions: 'Leave empty to open at once.',
+    id: 'openAt',
+    name: 'openAt',
+    value: poll.openAt,
+    errors: poll.getErrors('openAt'),
+  }) }}
+
+  {{ forms.dateTimeField({
+    label: 'Closes',
+    instructions: 'Leave empty to never close.',
+    id: 'closeAt',
+    name: 'closeAt',
+    value: poll.closeAt,
+    errors: poll.getErrors('closeAt'),
+  }) }}
+
+  {% if poll.id %}
+    <hr>
+    <h2>Results so far</h2>
+    {% set total = 0 %}
+    {% for a in results %}{% set total = total + a.votes %}{% endfor %}
+    <table class="data fullwidth">
+      <thead><tr><th>Answer</th><th>Votes</th><th>Share</th><th style="width:40%"><span class="visually-hidden">Bar</span></th></tr></thead>
+      <tbody>
+        {% for a in results %}
+          {% set pct = total > 0 ? (a.votes * 100 / total) : 0 %}
+          <tr>
+            <td>{{ a.label }}</td>
+            <td>{{ a.votes }}</td>
+            <td>{{ pct|number_format(1) }}%</td>
+            <td><progress max="100" value="{{ pct|round }}" style="width:100%" aria-label="{{ a.label }}">{{ pct|number_format(0) }}%</progress></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p>{{ voters }} {{ voters == 1 ? 'browser has' : 'browsers have' }} voted.</p>
+    <p><a class="btn" href="{{ url('urgesta-polls/' ~ poll.id ~ '/export') }}">Download counts as CSV</a></p>
+  {% endif %}
+{% endblock %}
