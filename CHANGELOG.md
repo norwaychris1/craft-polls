@@ -1,5 +1,11 @@
 # Release Notes for Polls
 
+## 1.0.1 - 2026-12-25
+
+### Fixed
+- The README now says a user who is not an admin needs two permissions: "Create, edit and delete polls" and Craft's own "Access Polls". Before, it named only the first, and with only that one ticked every Polls page answered 403 Forbidden.
+- The vote tests can now run on MySQL, MariaDB or PostgreSQL as well as SQLite (set `URGESTA_TEST_DSN`).
+
 ## 1.0.0 - 2026-12-24
 
 ### Added

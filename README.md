@@ -74,7 +74,7 @@ When the results setting does not allow this visitor to see the numbers, `state.
 
 ## Results and CSV in the control panel
 
-Open a poll in Polls. Under the form, "Results so far" shows each answer with its votes, its share and a bar, and the number of browsers that voted. "Download counts as CSV" saves the same counts: the question, then one row per answer (answer, votes, percent of votes), the total of votes and the number of voters. Counts only, nothing about any visitor. A cell that begins with `=`, `+`, `-` or `@` gets an apostrophe in front so a spreadsheet does not run it as a formula. Only users with the `urgesta-polls:manage` permission can open the page or the file.
+Open a poll in Polls. Under the form, "Results so far" shows each answer with its votes, its share and a bar, and the number of browsers that voted. "Download counts as CSV" saves the same counts: the question, then one row per answer (answer, votes, percent of votes), the total of votes and the number of voters. Counts only, nothing about any visitor. A cell that begins with `=`, `+`, `-` or `@` gets an apostrophe in front so a spreadsheet does not run it as a formula. Only users with the `urgesta-polls:manage` permission (and "Access Polls", see Config) can open the page or the file.
 
 ## GraphQL
 
@@ -113,4 +113,4 @@ No IP address, no user id, no user agent, and nothing is sent to an outside serv
 
 ## Config
 
-Control panel permission: `urgesta-polls:manage` (admins have it).
+Control panel permissions: `urgesta-polls:manage` (create, edit, delete and export polls) and Craft's own "Access Polls" (the menu item and the pages behind it). A user who is not an admin needs both ticked in their user group. With only the first, the Polls pages answer 403 Forbidden. Admins have both.

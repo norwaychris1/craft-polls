@@ -14,14 +14,29 @@ class VotesTest extends TestCase
 
     protected function setUp(): void
     {
-        if (!extension_loaded('pdo_sqlite')) {
+        // Runs on in-memory SQLite by default. Set URGESTA_TEST_DSN (and URGESTA_TEST_USER, URGESTA_TEST_PASS)
+        // to run the same tests on MySQL, MariaDB or PostgreSQL; the tables are dropped and made again each time.
+        $dsn = getenv('URGESTA_TEST_DSN') ?: 'sqlite::memory:';
+        if (str_starts_with($dsn, 'sqlite') && !extension_loaded('pdo_sqlite')) {
             $this->markTestSkipped('pdo_sqlite is not loaded');
         }
-        $this->db = new Connection(['dsn' => 'sqlite::memory:', 'tablePrefix' => '']);
+        $this->db = new Connection([
+            'dsn' => $dsn,
+            'username' => getenv('URGESTA_TEST_USER') ?: null,
+            'password' => getenv('URGESTA_TEST_PASS') ?: null,
+            'tablePrefix' => '',
+        ]);
         $this->db->open();
-        $this->db->createCommand('CREATE TABLE urgestapolls_polls (id INTEGER PRIMARY KEY)')->execute();
-        $this->db->createCommand('CREATE TABLE urgestapolls_answers (id INTEGER PRIMARY KEY AUTOINCREMENT, pollId INTEGER NOT NULL, label VARCHAR(255) NOT NULL, sortOrder INTEGER NOT NULL DEFAULT 0, votes INTEGER NOT NULL DEFAULT 0, dateCreated DATETIME, dateUpdated DATETIME, uid CHAR(36))')->execute();
-        $this->db->createCommand('CREATE TABLE urgestapolls_voters (pollId INTEGER NOT NULL, tokenHash CHAR(64) NOT NULL, PRIMARY KEY (pollId, tokenHash))')->execute();
+        foreach (['urgestapolls_voters', 'urgestapolls_answers', 'urgestapolls_polls'] as $table) {
+            $this->db->createCommand('DROP TABLE IF EXISTS ' . $table)->execute();
+        }
+        $driver = $this->db->getDriverName();
+        $pk = ['mysql' => 'INT AUTO_INCREMENT PRIMARY KEY', 'pgsql' => 'SERIAL PRIMARY KEY'][$driver] ?? 'INTEGER PRIMARY KEY AUTOINCREMENT';
+        $dt = $driver === 'pgsql' ? 'TIMESTAMP' : 'DATETIME';
+        // [[name]] is quoted for each database, so PostgreSQL keeps the camelCase column names.
+        $this->db->createCommand('CREATE TABLE urgestapolls_polls ([[id]] INTEGER NOT NULL PRIMARY KEY)')->execute();
+        $this->db->createCommand("CREATE TABLE urgestapolls_answers ([[id]] $pk, [[pollId]] INTEGER NOT NULL, [[label]] VARCHAR(255) NOT NULL, [[sortOrder]] INTEGER NOT NULL DEFAULT 0, [[votes]] INTEGER NOT NULL DEFAULT 0, [[dateCreated]] $dt NULL, [[dateUpdated]] $dt NULL, [[uid]] CHAR(36) NULL)")->execute();
+        $this->db->createCommand('CREATE TABLE urgestapolls_voters ([[pollId]] INTEGER NOT NULL, [[tokenHash]] CHAR(64) NOT NULL, PRIMARY KEY ([[pollId]], [[tokenHash]]))')->execute();
         $this->db->createCommand()->insert('urgestapolls_polls', ['id' => 1])->execute();
         $this->db->createCommand()->insert('urgestapolls_polls', ['id' => 2])->execute();
 

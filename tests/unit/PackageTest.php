@@ -71,4 +71,12 @@ class PackageTest extends TestCase
             $this->assertFileExists($this->root() . '/' . $f);
         }
     }
+
+    public function testReadmeTellsNonAdminsAboutBothPermissions(): void
+    {
+        // Craft also asks for "Access Polls" before it opens any page under the plugin's menu item.
+        $readme = file_get_contents(dirname(__DIR__, 2) . '/README.md');
+        $this->assertStringContainsString('Access Polls', $readme);
+        $this->assertStringContainsString('urgesta-polls:manage', $readme);
+    }
 }
